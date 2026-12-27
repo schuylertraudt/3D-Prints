@@ -1,0 +1,11 @@
+partdown 3
+assembly "Dear Reader sign" {
+  use beads = part("beads.part")
+  use letters = part("letters.part")
+  use spacers = part("spacers.part")
+  use heart = part("heart.part")
+  // The colors are printed onto the beads' front faces in one job
+  joint letters_on = fixed(beads.seat, letters.seat, same_way: true)
+  joint spacers_on = fixed(beads.seat, spacers.seat, same_way: true)
+  joint heart_on = fixed(beads.seat, heart.seat, same_way: true)
+}

@@ -1,0 +1,78 @@
+partdown 3
+part "White beads" {
+  material "PLA"
+  color "#f4f1ea"
+  made by print(walls: 2, infill: 15, multicolor: true)
+  or made by print(process: "SLS"), material "PA12"
+
+  param bead_d = 25 mm in 18..27 mm "Bead diameter"
+  param depth = 22 mm in 12..40 mm "Bead length, front to back"
+
+  // Small spacer beads, and the bead spacing that lets them bite into their neighbors
+  let spacer_d = bead_d * 0.2
+  let pitch = bead_d * 1.1
+  let r = bead_d / 2
+
+  // How far each raised bead floats above the shelf; the others stand on it
+  let up_e1 = bead_d * 0.44
+  let up_a1 = bead_d * 0.12
+  let up_e2 = bead_d * 0.4
+  let up_a2 = bead_d * 0.58
+  let up_d2 = bead_d * 0.35
+
+  // Horizontal steps that keep every pair of neighbors one pitch apart
+  let s1 = sqrt(pitch * pitch - up_e1 * up_e1)
+  let s2 = sqrt(pitch * pitch - (up_e1 - up_a1) * (up_e1 - up_a1))
+  let s3 = sqrt(pitch * pitch - up_a1 * up_a1)
+  let s4 = bead_d * 1.9
+  let s5 = sqrt(pitch * pitch - up_e2 * up_e2)
+  let s6 = sqrt(pitch * pitch - (up_a2 - up_e2) * (up_a2 - up_e2))
+  let s7 = sqrt(pitch * pitch - (up_a2 - up_d2) * (up_a2 - up_d2))
+  let s8 = sqrt(pitch * pitch - up_d2 * up_d2)
+  let x0 = -(s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + pitch) / 2
+
+  // Bead centers, left to right: D E A R, then R E A D E R
+  let b0 = [x0, r]
+  let b1 = [x0 + s1, r + up_e1]
+  let b2 = [x0 + s1 + s2, r + up_a1]
+  let b3 = [x0 + s1 + s2 + s3, r]
+  let b4 = [b3[0] + s4, r]
+  let b5 = [b4[0] + s5, r + up_e2]
+  let b6 = [b5[0] + s6, r + up_a2]
+  let b7 = [b6[0] + s7, r + up_d2]
+  let b8 = [b7[0] + s8, r]
+  let b9 = [b8[0] + pitch, r]
+  let beads_at = [b0, b1, b2, b3, b4, b5, b6, b7, b8, b9]
+
+  // Heart: two lobes and a point, tangent to each other
+  let heart_w = bead_d * 0.64
+  let heart_h = bead_d * 0.56
+  let lobe_r = heart_w * 0.2625
+  let lobe_x = heart_w / 2 - lobe_r
+  let drop = heart_h - lobe_r
+  let reach = sqrt(lobe_x * lobe_x + drop * drop)
+  let flank = sqrt(reach * reach - lobe_r * lobe_r)
+  let lean = atan2(lobe_x, drop) + asin(lobe_r / reach)
+  let tan_x = flank * sin(lean)
+  let tan_y = flank * cos(lean) - drop
+  let heart_at = [(b3[0] + b4[0]) / 2, bead_d * 0.2 + drop]
+
+  // Spacers sit midway between neighbors, two of them beside the heart
+  let side = (s4 / 2 - heart_w / 2 + r) / 2
+  let spacer_z = bead_d * 0.54
+  let spacers_at = [[(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2], [(b1[0] + b2[0]) / 2, (b1[1] + b2[1]) / 2], [(b2[0] + b3[0]) / 2, (b2[1] + b3[1]) / 2], [b3[0] + side, spacer_z], [b4[0] - side, spacer_z], [(b4[0] + b5[0]) / 2, (b4[1] + b5[1]) / 2], [(b5[0] + b6[0]) / 2, (b5[1] + b6[1]) / 2], [(b6[0] + b7[0]) / 2, (b6[1] + b7[1]) / 2], [(b7[0] + b8[0]) / 2, (b7[1] + b8[1]) / 2], [(b8[0] + b9[0]) / 2, (b8[1] + b9[1]) / 2]]
+
+  // Everything white is one solid: beads, the rods behind the spacers and the heart's body
+  sketch plan on xz {
+    rounds = repeat(circle(d: bead_d), at: beads_at)
+    rods = repeat(circle(d: spacer_d), at: spacers_at)
+    lobes = repeat(circle(r: lobe_r), at: [[heart_at[0] - lobe_x, heart_at[1]], [heart_at[0] + lobe_x, heart_at[1]]])
+    point = polygon([[heart_at[0], heart_at[1] - drop], [heart_at[0] + tan_x, heart_at[1] + tan_y], [heart_at[0] + lobe_x, heart_at[1]], [heart_at[0], heart_at[1] + lobe_r * 0.2], [heart_at[0] - lobe_x, heart_at[1]], [heart_at[0] - tan_x, heart_at[1] + tan_y]])
+    outline = rounds + rods + lobes + point
+  }
+  body = extrude(plan, depth)
+
+  // Prints on its back, letters up; the layout turns it across the bed so the long word fits
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 1, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

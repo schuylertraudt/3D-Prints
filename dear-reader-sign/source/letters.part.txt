@@ -1,0 +1,27 @@
+partdown 3
+part "Black letters" {
+  use beads = part("beads.part")
+  material "PLA"
+  color "#1c1c1e"
+  made by print(walls: 2, infill: 15, multicolor: true)
+  or made by print(process: "SLS"), material "PA12"
+
+  param raise = 1.2 mm in 0.6..3 mm "Raised height"
+  param cap = 13 mm in 9..16 mm "Letter height"
+
+  // Outlines of Noto Serif Bold, one centered on each bead
+  sketch words on xz(beads.depth) {
+    l0 = import("letter_d.svg", height: cap, at: beads.b0)
+    l1 = import("letter_e.svg", height: cap, at: beads.b1)
+    l2 = import("letter_a.svg", height: cap, at: beads.b2)
+    l3 = import("letter_r.svg", height: cap, at: beads.b3)
+    l4 = import("letter_r.svg", height: cap, at: beads.b4)
+    l5 = import("letter_e.svg", height: cap, at: beads.b5)
+    l6 = import("letter_a.svg", height: cap, at: beads.b6)
+    l7 = import("letter_d.svg", height: cap, at: beads.b7)
+    l8 = import("letter_e.svg", height: cap, at: beads.b8)
+    l9 = import("letter_r.svg", height: cap, at: beads.b9)
+  }
+  letters = extrude(words, raise)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
